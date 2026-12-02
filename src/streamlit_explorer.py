@@ -10,7 +10,6 @@ from morphospace_explorer import (
     write_explorer,
 )
 
-
 PROJECT_ROOT = Path(__file__).parent.parent
 DEFAULT_STATIC_FOLDER = Path(__file__).parent / "static"
 DEFAULT_STATIC_MESH_FOLDER = DEFAULT_STATIC_FOLDER / "meshes"
@@ -34,7 +33,9 @@ def mirror_meshes(
         raise FileNotFoundError(f"Mesh folder not found: {source_folder}")
 
     destination_folder.mkdir(parents=True, exist_ok=True)
-    source_files = {path.relative_to(source_folder): path for path in source_folder.rglob("*.json")}
+    source_files = {
+        path.relative_to(source_folder): path for path in source_folder.rglob("*.json")
+    }
 
     for relative_path, source in source_files.items():
         destination = destination_folder / relative_path
@@ -48,6 +49,7 @@ def mirror_meshes(
                 and source_stat.st_mtime_ns == destination_stat.st_mtime_ns
             ):
                 continue
+
             destination.unlink()
 
         link_or_copy(source, destination)

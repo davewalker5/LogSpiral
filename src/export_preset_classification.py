@@ -1,16 +1,13 @@
 import argparse
 import csv
 import json
-import sys
 from pathlib import Path
 
 DEFAULT_INPUT_FOLDER = Path(__file__).parent.parent / "data" / "presets"
 DEFAULT_CLASSIFICATION_FIELDS = ["geometry", "family"]
 
 
-def flatten_classification(
-    classification: dict
-) -> dict[str, str]:
+def flatten_classification(classification: dict) -> dict[str, str]:
     """
     Flatten classification leaves for CSV export.
 
@@ -21,13 +18,11 @@ def flatten_classification(
     return {
         "geometry": classification.get("geometry", ""),
         "family": classification.get("family", ""),
-        **morphology
+        **morphology,
     }
 
 
-def get_csv_fields(
-    rows: list[dict[str, str]]
-) -> list[str]:
+def get_csv_fields(rows: list[dict[str, str]]) -> list[str]:
     """
     Build CSV fields from extracted rows, keeping stable classification fields first.
 
@@ -57,7 +52,12 @@ def collect_rows(input_folder: Path) -> list[dict[str, str]]:
         with file.open("r", encoding="utf-8") as f:
             data = json.load(f)
 
-        rows.append({"filename": file.stem, **flatten_classification(data.get("classification", {}))})
+        rows.append(
+            {
+                "filename": file.stem,
+                **flatten_classification(data.get("classification", {})),
+            }
+        )
 
     return rows
 
@@ -75,6 +75,7 @@ def write_csv(rows: list[dict[str, str]], output_file: Path | None = None) -> No
             writer = csv.DictWriter(f, fieldnames=get_csv_fields(rows), restval="")
             writer.writeheader()
             writer.writerows(rows)
+
         return
 
 
@@ -96,8 +97,13 @@ def main() -> None:
     Entry point for the preset taxonomy exporter.
     """
     parser = argparse.ArgumentParser()
-    parser.add_argument("-i", "--input", type=Path, default=DEFAULT_INPUT_FOLDER,
-                        help="Input folder containing JSON preset files")
+    parser.add_argument(
+        "-i",
+        "--input",
+        type=Path,
+        default=DEFAULT_INPUT_FOLDER,
+        help="Input folder containing JSON preset files",
+    )
     parser.add_argument("-c", "--csv", dest="csv", type=Path, help="Output CSV file")
     parser.add_argument("-j", "--json", type=Path, help="Output JSON file")
     args = parser.parse_args()

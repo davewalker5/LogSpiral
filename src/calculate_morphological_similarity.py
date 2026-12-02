@@ -1,7 +1,6 @@
 import argparse
 import csv
 import json
-import sys
 from pathlib import Path
 
 from morphological_similarity import (
@@ -122,10 +121,7 @@ def write_matrix_plot_png(presets, weights, output_file: Path) -> None:
     names = display_names(presets)
     labels = [names[preset.filename] for preset in presets]
     values = [
-        [
-            matrix[(left.filename, right.filename)].percentage
-            for right in presets
-        ]
+        [matrix[(left.filename, right.filename)].percentage for right in presets]
         for left in presets
     ]
 
@@ -162,7 +158,9 @@ def write_matrix_plot_png(presets, weights, output_file: Path) -> None:
     plt.close(fig)
 
 
-def average_cluster_distance(left: dict, right: dict, distances: dict[tuple[int, int], float]) -> float:
+def average_cluster_distance(
+    left: dict, right: dict, distances: dict[tuple[int, int], float]
+) -> float:
     """
     Calculate average pairwise distance between two clusters.
 
@@ -213,7 +211,9 @@ def build_similarity_dendrogram(presets, weights) -> dict:
         best_pair = None
         best_distance = None
         for left_index, left in enumerate(clusters):
-            for right_index, right in enumerate(clusters[left_index + 1:], start=left_index + 1):
+            for right_index, right in enumerate(
+                clusters[left_index + 1 :], start=left_index + 1
+            ):
                 distance = average_cluster_distance(left, right, distances)
                 member_key = (
                     min(left["members"]),
@@ -246,7 +246,9 @@ def build_similarity_dendrogram(presets, weights) -> dict:
     return clusters[0]
 
 
-def assign_dendrogram_positions(node: dict, positions: dict[int, float], next_position: list[int]) -> float:
+def assign_dendrogram_positions(
+    node: dict, positions: dict[int, float], next_position: list[int]
+) -> float:
     """
     Assign axis positions to dendrogram leaves and internal nodes.
 
@@ -327,7 +329,9 @@ def draw_dendrogram_leaf_extensions(ax, y_positions: list[float]) -> None:
     :param y_positions: Y-axis positions for dendrogram leaves
     """
     for y_position in y_positions:
-        ax.plot([100.0, 102.0], [y_position, y_position], color="#9c2f1a", linewidth=1.8)
+        ax.plot(
+            [100.0, 102.0], [y_position, y_position], color="#9c2f1a", linewidth=1.8
+        )
 
 
 def write_dendrogram_png(presets, weights, output_file: Path) -> None:
@@ -444,21 +448,51 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="Calculate morphological similarity between shell presets."
     )
-    parser.add_argument("-i", "--input", type=Path, default=DEFAULT_INPUT_FOLDER,
-                        help="Input folder containing shell preset JSON files")
-    parser.add_argument("-w", "--weights", type=Path, default=DEFAULT_WEIGHTS_FILE,
-                        help="JSON file containing classification field weights")
-    parser.add_argument("-md", "--markdown", type=Path,
-                        help="Markdown report output file. Prints to stdout when omitted")
-    parser.add_argument("-mc", "--matrix-csv", type=Path,
-                        help="Similarity matrix CSV with one pairwise score per cell")
-    parser.add_argument("-mp", "--matrix-plot", type=Path,
-                        help="Annotated 2D similarity matrix PNG plot")
-    parser.add_argument("-dp", "--dendrogram-plot", type=Path,
-                        help="Similarity dendrogram PNG using average-linkage clustering")
-    parser.add_argument("-pc", "--pairwise-csv", type=Path, help="Pairwise comparison CSV")
+    parser.add_argument(
+        "-i",
+        "--input",
+        type=Path,
+        default=DEFAULT_INPUT_FOLDER,
+        help="Input folder containing shell preset JSON files",
+    )
+    parser.add_argument(
+        "-w",
+        "--weights",
+        type=Path,
+        default=DEFAULT_WEIGHTS_FILE,
+        help="JSON file containing classification field weights",
+    )
+    parser.add_argument(
+        "-md",
+        "--markdown",
+        type=Path,
+        help="Markdown report output file. Prints to stdout when omitted",
+    )
+    parser.add_argument(
+        "-mc",
+        "--matrix-csv",
+        type=Path,
+        help="Similarity matrix CSV with one pairwise score per cell",
+    )
+    parser.add_argument(
+        "-mp",
+        "--matrix-plot",
+        type=Path,
+        help="Annotated 2D similarity matrix PNG plot",
+    )
+    parser.add_argument(
+        "-dp",
+        "--dendrogram-plot",
+        type=Path,
+        help="Similarity dendrogram PNG using average-linkage clustering",
+    )
+    parser.add_argument(
+        "-pc", "--pairwise-csv", type=Path, help="Pairwise comparison CSV"
+    )
     parser.add_argument("-nc", "--nearest-csv", type=Path, help="Nearest-neighbour CSV")
-    parser.add_argument("-j", "--json", type=Path, help="Optional machine-readable JSON output")
+    parser.add_argument(
+        "-j", "--json", type=Path, help="Optional machine-readable JSON output"
+    )
     args = parser.parse_args()
 
     presets = load_presets(args.input)

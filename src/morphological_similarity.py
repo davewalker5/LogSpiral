@@ -5,9 +5,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
 
-
 DEFAULT_INPUT_FOLDER = Path(__file__).parent.parent / "data" / "presets"
-DEFAULT_WEIGHTS_FILE = Path(__file__).parent.parent / "data" / "config" / "morphological-similarity-weights.config"
+DEFAULT_WEIGHTS_FILE = (
+    Path(__file__).parent.parent
+    / "data"
+    / "config"
+    / "morphological-similarity-weights.config"
+)
 
 
 @dataclass(frozen=True)
@@ -88,7 +92,9 @@ def flatten_classification(classification: dict) -> dict[str, str]:
         "geometry": classification.get("geometry", ""),
         **morphology,
     }
-    return {key: str(value) for key, value in flattened.items() if value not in ("", None)}
+    return {
+        key: str(value) for key, value in flattened.items() if value not in ("", None)
+    }
 
 
 def load_weights(weights_file: Path = DEFAULT_WEIGHTS_FILE) -> dict[str, float]:
@@ -101,7 +107,9 @@ def load_weights(weights_file: Path = DEFAULT_WEIGHTS_FILE) -> dict[str, float]:
     with weights_file.open("r", encoding="utf-8") as f:
         weights = json.load(f)
 
-    return {field: float(weight) for field, weight in weights.items() if float(weight) > 0.0}
+    return {
+        field: float(weight) for field, weight in weights.items() if float(weight) > 0.0
+    }
 
 
 def load_presets(input_folder: Path = DEFAULT_INPUT_FOLDER) -> list[ShellPreset]:
@@ -212,7 +220,7 @@ def iter_pairwise_comparisons(
     :return: Iterator of pairwise similarity comparisons
     """
     for left_index, left in enumerate(presets):
-        for right in presets[left_index + 1:]:
+        for right in presets[left_index + 1 :]:
             yield compare_presets(left, right, weights)
 
 
@@ -258,6 +266,7 @@ def format_percentage(value: float) -> str:
     rounded = round(value)
     if abs(value - rounded) < 0.005:
         return f"{rounded:.0f}%"
+
     return f"{value:.1f}%"
 
 
@@ -311,14 +320,19 @@ def render_markdown_report(
         lines.append(f"| {format_field_name(field)} | {weight:g} |")
 
     lines.extend(["", "## Similarity Matrix", ""])
-    header = "| Shell | " + " | ".join(names[preset.filename] for preset in presets) + " |"
+    header = (
+        "| Shell | " + " | ".join(names[preset.filename] for preset in presets) + " |"
+    )
     alignment = "|---|" + "|".join("---:" for _ in presets) + "|"
     lines.extend([header, alignment])
 
     for left in presets:
         row = [names[left.filename]]
         for right in presets:
-            row.append(format_percentage(matrix[(left.filename, right.filename)].percentage))
+            row.append(
+                format_percentage(matrix[(left.filename, right.filename)].percentage)
+            )
+
         lines.append("| " + " | ".join(row) + " |")
 
     lines.extend(["", "## Nearest Neighbours", ""])
@@ -363,6 +377,7 @@ def render_markdown_report(
                 )
         else:
             lines.append("- None")
+
         lines.append("")
 
     return "\n".join(lines).rstrip() + "\n"
