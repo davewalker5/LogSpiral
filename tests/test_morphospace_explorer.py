@@ -4,7 +4,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from morphospace_explorer import (
@@ -46,7 +45,9 @@ class MorphospaceExplorerTests(unittest.TestCase):
             )
 
         self.assertEqual(records[0].meshes["shell"], "meshes/ammonite/shell.json")
-        self.assertEqual(records[0].meshes["siphuncle"], "meshes/ammonite/siphuncle.json")
+        self.assertEqual(
+            records[0].meshes["siphuncle"], "meshes/ammonite/siphuncle.json"
+        )
         self.assertNotIn("chamber-septa", records[0].meshes)
 
     def test_current_asset_version_uses_timestamp_format(self):
@@ -73,9 +74,13 @@ class MorphospaceExplorerTests(unittest.TestCase):
         )
 
     def test_append_query_preserves_existing_query_parameters(self):
-        url = append_query("https://assets.example.test/meshes/shell.json?x=1", {"v": "20260701"})
+        url = append_query(
+            "https://assets.example.test/meshes/shell.json?x=1", {"v": "20260701"}
+        )
 
-        self.assertEqual(url, "https://assets.example.test/meshes/shell.json?x=1&v=20260701")
+        self.assertEqual(
+            url, "https://assets.example.test/meshes/shell.json?x=1&v=20260701"
+        )
 
     def test_write_explorer_versions_mesh_urls_by_default(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -110,7 +115,11 @@ class MorphospaceExplorerTests(unittest.TestCase):
     def test_filter_options_exclude_missing_values(self):
         records = [
             type("Record", (), {"classification": {"family": "ammonoid"}})(),
-            type("Record", (), {"classification": {"family": "gastropod", "axis": "curved"}})(),
+            type(
+                "Record",
+                (),
+                {"classification": {"family": "gastropod", "axis": "curved"}},
+            )(),
         ]
 
         options = filter_options(records, ["family", "axis"])
@@ -127,7 +136,10 @@ class MorphospaceExplorerTests(unittest.TestCase):
         self.assertIn("--panel: #11161d", html)
         self.assertIn("--control: #0b0f15", html)
         self.assertIn("background: var(--panel-raised)", html)
-        self.assertIn("grid-template-columns: minmax(240px, 300px) minmax(240px, 320px) minmax(0, 1fr)", html)
+        self.assertIn(
+            "grid-template-columns: minmax(240px, 300px) minmax(240px, 320px) minmax(0, 1fr)",
+            html,
+        )
         self.assertIn("height: 100vh", html)
         self.assertIn('class="panel filter-panel"', html)
         self.assertIn('class="panel results-panel"', html)
@@ -141,7 +153,7 @@ class MorphospaceExplorerTests(unittest.TestCase):
         self.assertIn("await Plotly.react", html)
         self.assertIn('paper_bgcolor: "#000000"', html)
         self.assertIn("const YL_OR_BR_COLORSCALE = [", html)
-        self.assertIn('trace.colorscale = YL_OR_BR_COLORSCALE', html)
+        self.assertIn("trace.colorscale = YL_OR_BR_COLORSCALE", html)
         self.assertIn('trace.intensitymode = "vertex"', html)
         self.assertIn("--siphuncle: rgb(180,120,80)", html)
         self.assertNotIn('colorscale = "YlOrBr"', html)
@@ -152,9 +164,13 @@ class MorphospaceExplorerTests(unittest.TestCase):
         self.assertEqual(json.loads(embedded), payload)
 
     def test_output_url_path_is_project_relative(self):
-        output_file = Path(__file__).parent.parent / "docs" / "morphospace-explorer.html"
+        output_file = (
+            Path(__file__).parent.parent / "docs" / "morphospace-explorer.html"
+        )
 
-        self.assertEqual(output_url_path(output_file), "/docs/morphospace-explorer.html")
+        self.assertEqual(
+            output_url_path(output_file), "/docs/morphospace-explorer.html"
+        )
 
 
 if __name__ == "__main__":

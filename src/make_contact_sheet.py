@@ -1,14 +1,17 @@
-import math
 import argparse
 import json
-from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+import math
 from datetime import datetime
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
 
 CAPTION_Y_OFFSET = 24
 
 DEFAULT_PRESETS_FOLDER = Path(__file__).parent.parent / "data" / "presets"
-DEFAULT_CONFIG_FILE = Path(__file__).parent.parent / "data" / "config" / "contact-sheet.config"
+DEFAULT_CONFIG_FILE = (
+    Path(__file__).parent.parent / "data" / "config" / "contact-sheet.config"
+)
 DEFAULT_OUTPUT_FILE = Path(__file__).parent.parent / "renders" / "contact-sheet"
 DEFAULT_ROWS = 0
 DEFAULT_COLS = 6
@@ -26,11 +29,7 @@ BY_AXIS = "axis"
 BY_SPIRE = "spire"
 BY_UMBILICUS = "umbilicus"
 BY_WHORL_CONTACT = "whorl_contact"
-STATIC_BY_CHOICES = [
-    BY_SHELL,
-    BY_RENDER,
-    BY_VIEW
-]
+STATIC_BY_CHOICES = [BY_SHELL, BY_RENDER, BY_VIEW]
 
 CLASSIFICATION_BY_CHOICES = [
     BY_GEOMETRY,
@@ -41,15 +40,13 @@ CLASSIFICATION_BY_CHOICES = [
     BY_AXIS,
     BY_SPIRE,
     BY_UMBILICUS,
-    BY_WHORL_CONTACT
+    BY_WHORL_CONTACT,
 ]
 
 BY_CHOICES = STATIC_BY_CHOICES + CLASSIFICATION_BY_CHOICES
 
 
-def print_message(
-    message: str
-) -> None:
+def print_message(message: str) -> None:
     """
     Show a timestamped message
 
@@ -59,9 +56,7 @@ def print_message(
     print(f"{timestamp} : {message}")
 
 
-def print_error(
-    message: str
-) -> None:
+def print_error(message: str) -> None:
     """
     Show a timestamped error message
 
@@ -71,15 +66,12 @@ def print_error(
 
 
 def parse_filter_by_value(value):
-    """
-    """
+    """ """
     try:
         property, filter_value = value.split("=", 1)
 
     except ValueError:
-        raise argparse.ArgumentTypeError(
-            "Expected format: property=value"
-        )
+        raise argparse.ArgumentTypeError("Expected format: property=value")
 
     if property not in BY_CHOICES:
         raise argparse.ArgumentTypeError(
@@ -89,9 +81,7 @@ def parse_filter_by_value(value):
     return {property: filter_value}
 
 
-def flatten_classification(
-    classification: dict
-) -> dict:
+def flatten_classification(classification: dict) -> dict:
     """
     Flatten classification leaves for filtering and grouping.
 
@@ -102,22 +92,18 @@ def flatten_classification(
     return {
         "family": classification.get("family", ""),
         "geometry": classification.get("geometry", ""),
-        **morphology
+        **morphology,
     }
 
 
-def attach_preset_properties(
-    contact_sheet_config: dict,
-    presets_folder: Path
-):
+def attach_preset_properties(contact_sheet_config: dict, presets_folder: Path):
     """
     For each preset referenced by the contact sheet, attach classification
     information for captioning, filtering and grouping
-    
+
     :param contact_sheet_config: Contact sheet configuration dictionary
     :param presets_folder: Folder containing the presets
     """
-
     # Iterate over and load each preset and merge classification leaves into the
     # contact sheet config.
     preset_names = {f["preset"] for f in contact_sheet_config["files"]}
@@ -130,12 +116,16 @@ def attach_preset_properties(
             classification = flatten_classification(preset_config["classification"])
 
             # Construct display names for each
-            geometry_name = " ".join(classification.get("geometry", "").split("-")).title()
+            geometry_name = " ".join(
+                classification.get("geometry", "").split("-")
+            ).title()
             form_name = " ".join(classification.get("form", "").split("-")).title()
             family_name = " ".join(classification.get("family", "").split("-")).title()
 
             # Find and iterate over matching files
-            matching_files = [f for f in contact_sheet_config["files"] if f["preset"] == preset]
+            matching_files = [
+                f for f in contact_sheet_config["files"] if f["preset"] == preset
+            ]
             for f in matching_files:
                 # Raw properties
                 f.update(classification)
@@ -145,13 +135,11 @@ def attach_preset_properties(
                 f["family_name"] = family_name
 
 
-def normalise_filters(
-    filter_by: dict | None
-) -> dict:
+def normalise_filters(filter_by: dict | None) -> dict:
     """
     The filtering argument uses the "append" option so we may have a list of individual
     dictionaries rather than one dictionary of filtering properties:
-    
+
     [{"family": "ammonite"}, {"geometry": "log-spiral"}]
 
     Normalise, first, to return one filtering dictionary:
@@ -174,14 +162,11 @@ def normalise_filters(
     return filters
 
 
-def apply_filters(
-    files: list[dict],
-    filter_by: dict | None
-) -> list[dict]:
+def apply_filters(files: list[dict], filter_by: dict | None) -> list[dict]:
     """
     Filter a list of files from the configuration using a dictionary of filtering
     options
-    
+
     :param files: List of image file definitions
     :param filter_by: Normalised dictionary of filtering options
     :return: Filtered list of image file definitions
@@ -192,15 +177,15 @@ def apply_filters(
     return [
         file
         for file in files
-        if all(file.get(key, "").casefold() == value.casefold() for key, value in filter_by.items())
+        if all(
+            file.get(key, "").casefold() == value.casefold()
+            for key, value in filter_by.items()
+        )
     ]
 
 
 def load_configuration(
-    presets_folder: Path,
-    path: Path,
-    group_by: str,
-    filter_by
+    presets_folder: Path, path: Path, group_by: str, filter_by
 ) -> dict:
     """
     Load a JSON file and return a dictionary of its contents
@@ -211,7 +196,6 @@ def load_configuration(
     :param filter_by: Filtering options from the command line
     :return: Dictionary of JSON contents
     """
-
     # Load the raw contact sheet config
     with Path(path).open("r", encoding="utf-8") as f:
         config = json.load(f)
@@ -225,29 +209,25 @@ def load_configuration(
 
     # Apply grouping
     if group_by in {*STATIC_BY_CHOICES[1:], *CLASSIFICATION_BY_CHOICES}:
-        config["files"] = sorted(config["files"], key=lambda r: (r.get(group_by, ""), r["shell_type"]))
+        config["files"] = sorted(
+            config["files"], key=lambda r: (r.get(group_by, ""), r["shell_type"])
+        )
     else:
-        config["files"] = sorted(config["files"], key=lambda r: (r["shell_type"]))
+        config["files"] = sorted(config["files"], key=lambda r: r["shell_type"])
 
     return config
 
 
-def get_config_for_page(
-    config: dict,
-    page: int,
-    rows: int,
-    cols: int
-) -> list[Path]:
+def get_config_for_page(config: dict, page: int, rows: int, cols: int) -> list[Path]:
     """
     Extract a page of images for a specified page of the contact sheet
-    
+
     :param config: Configuration for all pages of the contact sheet
     :param page: Page number for the sheet
     :param rows: Number of rows in the sheet
     :param cols: Number of columns in the sheet
     :return: Dictionary of file details for the specified page
     """
-
     print_message(f"Extracting images for page {page}")
     print_message(f"Page size = {rows} x {cols}")
 
@@ -256,12 +236,12 @@ def get_config_for_page(
         print_message(f"Page offset = {offset}")
         page_config = {
             "folder": config["folder"],
-            "files": config["files"][offset:offset + rows * cols]
+            "files": config["files"][offset : offset + rows * cols],
         }
     else:
         page_config = config
 
-    print_message(f"Found {len(page_config["files"])} images")
+    print_message(f"Found {len(page_config['files'])} images")
     return page_config
 
 
@@ -275,11 +255,11 @@ def make_single_contact_sheet(
     caption_spacing: int = 2,
     background: tuple = (25, 25, 25),
     missing_fill: tuple = (0, 0, 0),
-    text: tuple = (255, 255, 255)
+    text: tuple = (255, 255, 255),
 ) -> None:
     """
     Create a single contact sheet for a list of PNG images
-    
+
     :param files: List of the individual image files
     :param output_file: Output contact sheet file path, name and extension
     :param rows: Number of rows in the sheet
@@ -292,7 +272,9 @@ def make_single_contact_sheet(
     images = []
     for file in config["files"]:
         # Get the caption
-        print_message(f"Loading {file['filename']} : {file['shell_type']}, {file['render']}, {file['view']}")
+        print_message(
+            f"Loading {file['filename']} : {file['shell_type']}, {file['render']}, {file['view']}"
+        )
 
         # Load the current image
         image_path = Path(config["folder"]) / file["filename"]
@@ -329,7 +311,7 @@ def make_single_contact_sheet(
 
         # Determine X and Y coordinates on the canvas, accounting for padding
         x = padding + col * (cell_width + padding)
-        y = (row - 1) * padding +  row * cell_height
+        y = (row - 1) * padding + row * cell_height
 
         if index < len(images):
             # We have an image at this index so draw it into the canvas
@@ -343,21 +325,27 @@ def make_single_contact_sheet(
                 file["shell_type"],
                 file["family_name"],
                 file["geometry_name"],
-                f"{file['view']} view"
+                f"{file['view']} view",
             ]
 
             # Measure each line
             draw = ImageDraw.Draw(canvas)
-            line_bboxes = [draw.textbbox((0, 0), line, font=font) for line in caption_lines]
+            line_bboxes = [
+                draw.textbbox((0, 0), line, font=font) for line in caption_lines
+            ]
             line_widths = [bbox[2] - bbox[0] for bbox in line_bboxes]
             line_heights = [bbox[3] - bbox[1] for bbox in line_bboxes]
 
             # Calculate the total text block height
-            total_text_height = (sum(line_heights) + caption_spacing * (len(caption_lines) - 1))
+            total_text_height = sum(line_heights) + caption_spacing * (
+                len(caption_lines) - 1
+            )
 
             # Position the whole text block within the caption area
             caption_top = y + image_cell_height
-            block_y = caption_top + (caption_height - total_text_height) + CAPTION_Y_OFFSET
+            block_y = (
+                caption_top + (caption_height - total_text_height) + CAPTION_Y_OFFSET
+            )
 
             # Draw each line centred
             current_y = block_y
@@ -391,7 +379,7 @@ def make_contact_sheets(
     """
     Create a set of contact sheets of given size for a list of images
 
-    :param config: Contact sheet configuration 
+    :param config: Contact sheet configuration
     :param output_file: Output contact sheet file
     :param page: Page number to generate
     :param rows: Number of rows per sheet
@@ -426,22 +414,60 @@ def main() -> None:
     Entry point for the contact sheet generator
     """
     parser = argparse.ArgumentParser()
-    parser.add_argument("-cfg", "--configuration", type=Path, default=DEFAULT_CONFIG_FILE,
-                        help="Contact sheet configuration file")
-    parser.add_argument("-pf", "--presets-folder", type=Path, default=DEFAULT_PRESETS_FOLDER,
-                        help="Path to the folder containing the presets")
-    parser.add_argument("-o", "--output", default=DEFAULT_OUTPUT_FILE, help="Output contact sheet path")
-    parser.add_argument("-r", "--rows", type=int, default=DEFAULT_ROWS, help="Number of rows per page")
-    parser.add_argument("-c", "--cols", type=int, default=DEFAULT_COLS, help="Number of columns per page")
-    parser.add_argument("-p", "--page", type=int, default=DEFAULT_PAGE,
-                        help="Page number to generate or 0 for all pages")
-    parser.add_argument("-g", "--group-by", choices=BY_CHOICES, default=BY_SHELL,
-                        help="Specify the grouping option for the contact sheet")
-    parser.add_argument("-f", "--filter-by", action="append", type=parse_filter_by_value, metavar="PROPERTY=VALUE",
-                        help="Filter the included renders for the contact sheet")
+    parser.add_argument(
+        "-cfg",
+        "--configuration",
+        type=Path,
+        default=DEFAULT_CONFIG_FILE,
+        help="Contact sheet configuration file",
+    )
+    parser.add_argument(
+        "-pf",
+        "--presets-folder",
+        type=Path,
+        default=DEFAULT_PRESETS_FOLDER,
+        help="Path to the folder containing the presets",
+    )
+    parser.add_argument(
+        "-o", "--output", default=DEFAULT_OUTPUT_FILE, help="Output contact sheet path"
+    )
+    parser.add_argument(
+        "-r", "--rows", type=int, default=DEFAULT_ROWS, help="Number of rows per page"
+    )
+    parser.add_argument(
+        "-c",
+        "--cols",
+        type=int,
+        default=DEFAULT_COLS,
+        help="Number of columns per page",
+    )
+    parser.add_argument(
+        "-p",
+        "--page",
+        type=int,
+        default=DEFAULT_PAGE,
+        help="Page number to generate or 0 for all pages",
+    )
+    parser.add_argument(
+        "-g",
+        "--group-by",
+        choices=BY_CHOICES,
+        default=BY_SHELL,
+        help="Specify the grouping option for the contact sheet",
+    )
+    parser.add_argument(
+        "-f",
+        "--filter-by",
+        action="append",
+        type=parse_filter_by_value,
+        metavar="PROPERTY=VALUE",
+        help="Filter the included renders for the contact sheet",
+    )
     args = parser.parse_args()
 
-    config = load_configuration(args.presets_folder, args.configuration, args.group_by, args.filter_by)
+    config = load_configuration(
+        args.presets_folder, args.configuration, args.group_by, args.filter_by
+    )
     output = f"{args.output}-{args.group_by}"
     make_contact_sheets(config, output, args.page, args.rows, args.cols)
 

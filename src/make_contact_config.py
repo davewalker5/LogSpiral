@@ -1,16 +1,17 @@
 import argparse
 import json
-from pathlib import Path
+import re
 from datetime import datetime
+from pathlib import Path
 
 DEFAULT_CONTACT_SHEET_IMAGE_NAME = "contact-sheet"
 DEFAULT_INPUT_FOLDER = Path(__file__).parent.parent / "renders"
-DEFAULT_OUTPUT_FILE = Path(__file__).parent.parent / "data" / "config" / "contact-sheet.config"
+DEFAULT_OUTPUT_FILE = (
+    Path(__file__).parent.parent / "data" / "config" / "contact-sheet.config"
+)
 
 
-def print_message(
-    message: str
-) -> None:
+def print_message(message: str) -> None:
     """
     Show a timestamped message
 
@@ -20,36 +21,38 @@ def print_message(
     print(f"{timestamp} : {message}")
 
 
-def get_file_annotations(
-    file: Path
-) -> str:
+def get_file_annotations(file: Path) -> tuple[str, str, str, str]:
     """
     Break an image file name down into its preset name, shell type, render type
     and view. Files are in the form:
 
     <shell>-<render>-<view>.png
 
-    where the shell type, <shell>, may contain "-" characters. For example:
+    Both <shell> and <view> may contain "-" characters. The opaque or
+    transparent render token separates them. For example:
 
     smooth-nautilus-transparent-presentation.png
 
     :param file: Path to the image file
     """
-    parts = file.stem.split("-")
-    preset = "-".join(parts[:-2])
-    name = " ".join(parts[:-2]).title()
-    render_type = parts[-2].title()
-    viewpoint = parts[-1].title()
+    match = re.fullmatch(r"(.+)-(opaque|transparent)-(.+)", file.stem)
+    if match is None:
+        raise ValueError(
+            f"Invalid render filename '{file.name}': expected "
+            "<preset>-<opaque|transparent>-<view>.png"
+        )
+
+    preset, render_type, viewpoint = match.groups()
+    name = preset.replace("-", " ").title()
+    render_type = render_type.title()
+    viewpoint = viewpoint.replace("-", " ").title()
     return preset, name, render_type, "Isometric" if viewpoint == "Iso" else viewpoint
 
 
-def build_config(
-    input_folder: Path | str,
-    exclude_images: list
-) -> dict:
+def build_config(input_folder: Path | str, exclude_images: list) -> dict:
     """
     Build a dictionary of images for the contact sheet
-    
+
     :param input_folder: Folder containing the individual images
     :param page: Page number for the sheet
     :param rows: Number of rows in the sheet
@@ -58,29 +61,29 @@ def build_config(
     """
     print_message(f"Finding images in {input_folder}")
 
-    # Get a list of image files that aren't in the exclusion list
+    # Get a list of image files that aren't in the exclusion list
     file_names = sorted(Path(input_folder).glob("*.png"))
     file_names = [
-        f for f in file_names
+        f
+        for f in file_names
         if not any(f.stem.startswith(prefix) for prefix in exclude_images)
     ]
 
     # Build the configuration dictionary
-    config = {
-        "folder": str(input_folder.relative_to(Path.cwd())),
-        "files": []
-    }
+    config = {"folder": str(input_folder.relative_to(Path.cwd())), "files": []}
 
     # Add the files to the configuration dictionary
     for file in file_names:
         preset, shell_type, render_type, viewpoint = get_file_annotations(file)
-        config["files"].append({
-            "preset": preset,
-            "filename": file.name,
-            "shell_type": shell_type,
-            "render": render_type,
-            "view": viewpoint
-        })
+        config["files"].append(
+            {
+                "preset": preset,
+                "filename": file.name,
+                "shell_type": shell_type,
+                "render": render_type,
+                "view": viewpoint,
+            }
+        )
 
     print_message(f"Found {len(file_names)} images")
     return config
@@ -106,11 +109,26 @@ def main() -> None:
     Entry point for the contact sheet generator
     """
     parser = argparse.ArgumentParser()
-    parser.add_argument("-i", "--input", type=Path, default=DEFAULT_INPUT_FOLDER,
-                        help="Input folder containing the presets to add to the config")
-    parser.add_argument("-e", "--exclude", nargs="+", type=str,
-                        help="List of file names to exclude (without path and extension)")
-    parser.add_argument("-o", "--output", default=DEFAULT_OUTPUT_FILE, help="Output configuration file name")
+    parser.add_argument(
+        "-i",
+        "--input",
+        type=Path,
+        default=DEFAULT_INPUT_FOLDER,
+        help="Input folder containing the presets to add to the config",
+    )
+    parser.add_argument(
+        "-e",
+        "--exclude",
+        nargs="+",
+        type=str,
+        help="List of file names to exclude (without path and extension)",
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        default=DEFAULT_OUTPUT_FILE,
+        help="Output configuration file name",
+    )
     args = parser.parse_args()
 
     excluded_images = [DEFAULT_CONTACT_SHEET_IMAGE_NAME, *(args.exclude or [])]

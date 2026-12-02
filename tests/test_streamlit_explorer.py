@@ -4,7 +4,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from streamlit_explorer import mirror_meshes, prepare_streamlit_explorer
@@ -22,7 +21,9 @@ class StreamlitExplorerTests(unittest.TestCase):
 
             mirror_meshes(source, destination)
             mirrored_shell = destination / "ammonite" / "shell.json"
-            self.assertEqual(mirrored_shell.read_text(encoding="utf-8"), '{"version": 1}')
+            self.assertEqual(
+                mirrored_shell.read_text(encoding="utf-8"), '{"version": 1}'
+            )
 
             source_shell.write_text('{"version": 2}', encoding="utf-8")
             stale_file = destination / "stale" / "shell.json"
@@ -30,7 +31,9 @@ class StreamlitExplorerTests(unittest.TestCase):
             stale_file.write_text("{}", encoding="utf-8")
             mirror_meshes(source, destination)
 
-            self.assertEqual(mirrored_shell.read_text(encoding="utf-8"), '{"version": 2}')
+            self.assertEqual(
+                mirrored_shell.read_text(encoding="utf-8"), '{"version": 2}'
+            )
             self.assertFalse(stale_file.exists())
 
     def test_prepare_streamlit_explorer_uses_static_mesh_urls(self):

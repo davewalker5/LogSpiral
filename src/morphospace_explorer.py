@@ -1,20 +1,23 @@
 from __future__ import annotations
 
 import argparse
+import json
+from dataclasses import dataclass
 from datetime import datetime
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-import json
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
-
 PROJECT_ROOT = Path(__file__).parent.parent
-DEFAULT_CLASSIFICATION_FILE = PROJECT_ROOT / "data" / "similarity" / "shell-classification.json"
+DEFAULT_CLASSIFICATION_FILE = (
+    PROJECT_ROOT / "data" / "similarity" / "shell-classification.json"
+)
 DEFAULT_MESH_FOLDER = PROJECT_ROOT / "data" / "meshes"
 DEFAULT_OUTPUT_FILE = PROJECT_ROOT / "data" / "morphospace-explorer.html"
+
+
 def current_asset_version() -> str:
     """
     Build a timestamp suitable for mesh asset cache busting.
@@ -36,7 +39,7 @@ class QuietHTTPRequestHandler(SimpleHTTPRequestHandler):
     def handle(self) -> None:
         try:
             super().handle()
-        except (BrokenPipeError, ConnectionResetError):
+        except BrokenPipeError, ConnectionResetError:
             return
 
     def log_message(self, format: str, *args: Any) -> None:
@@ -69,7 +72,9 @@ def load_classification(classification_file: Path) -> list[dict[str, Any]]:
 
     for row in rows:
         if not isinstance(row, dict) or not row.get("filename"):
-            raise ValueError("Each classification row must be an object with a filename field.")
+            raise ValueError(
+                "Each classification row must be an object with a filename field."
+            )
 
     return rows
 
@@ -86,6 +91,7 @@ def classification_fields(rows: list[dict[str, Any]]) -> list[str]:
         for field in row:
             if field != "filename" and field not in fields:
                 fields.append(field)
+
     return fields
 
 
@@ -129,7 +135,9 @@ def mesh_manifest(
             )
 
     if "shell" not in meshes:
-        raise FileNotFoundError(f"Missing required shell mesh: {mesh_folder / filename / 'shell.json'}")
+        raise FileNotFoundError(
+            f"Missing required shell mesh: {mesh_folder / filename / 'shell.json'}"
+        )
 
     return meshes
 
@@ -169,10 +177,13 @@ def build_records(
                 ),
             )
         )
+
     return records
 
 
-def filter_options(records: list[ShellRecord], fields: list[str]) -> dict[str, list[str]]:
+def filter_options(
+    records: list[ShellRecord], fields: list[str]
+) -> dict[str, list[str]]:
     """
     Build unique filter values for every classification field.
 
@@ -188,6 +199,7 @@ def filter_options(records: list[ShellRecord], fields: list[str]) -> dict[str, l
             if field in record.classification
         }
         options[field] = sorted(values, key=lambda value: value.casefold())
+
     return options
 
 
@@ -767,7 +779,9 @@ def write_explorer(
 
     rows = load_classification(classification_file)
     fields = classification_fields(rows)
-    records = build_records(rows, fields, mesh_folder, mesh_url_prefix, mesh_asset_version)
+    records = build_records(
+        rows, fields, mesh_folder, mesh_url_prefix, mesh_asset_version
+    )
     html = render_html(explorer_payload(records, fields))
 
     output_file.parent.mkdir(parents=True, exist_ok=True)
@@ -806,7 +820,10 @@ def serve_explorer(output_file: Path, host: str, port: int) -> None:
 
     with ThreadingHTTPServer((host, port), handler) as server:
         actual_host, actual_port = server.server_address[:2]
-        print(f"Morphospace Explorer: http://{actual_host}:{actual_port}{url_path}", flush=True)
+        print(
+            f"Morphospace Explorer: http://{actual_host}:{actual_port}{url_path}",
+            flush=True,
+        )
         print("Keep this process running while using the explorer.", flush=True)
         try:
             server.serve_forever()
@@ -819,21 +836,52 @@ def main() -> None:
     Entry point for the Morphospace Explorer generator.
     """
     parser = argparse.ArgumentParser()
-    parser.add_argument("-c", "--classification", type=Path, default=DEFAULT_CLASSIFICATION_FILE,
-                        help="Input shell classification JSON file")
-    parser.add_argument("-m", "--meshes", type=Path, default=DEFAULT_MESH_FOLDER, 
-                        help="Input folder containing precomputed shell mesh folders")
-    parser.add_argument("-o", "--output", type=Path, default=DEFAULT_OUTPUT_FILE,
-                        help="Output HTML file")
-    parser.add_argument("-pr", "--mesh-url-prefix",
-                        help="URL/path prefix used by the generated page to fetch mesh JSON files")
-    parser.add_argument("-mv", "--mesh-asset-version", default=DEFAULT_ASSET_VERSION,
-                        help="Version appended to mesh URLs, defaulting to the current date and timestamp")
-    parser.add_argument("-s", "--serve", action="store_true",
-                        help="Start a local HTTP server after writing the explorer HTML")
+    parser.add_argument(
+        "-c",
+        "--classification",
+        type=Path,
+        default=DEFAULT_CLASSIFICATION_FILE,
+        help="Input shell classification JSON file",
+    )
+    parser.add_argument(
+        "-m",
+        "--meshes",
+        type=Path,
+        default=DEFAULT_MESH_FOLDER,
+        help="Input folder containing precomputed shell mesh folders",
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        default=DEFAULT_OUTPUT_FILE,
+        help="Output HTML file",
+    )
+    parser.add_argument(
+        "-pr",
+        "--mesh-url-prefix",
+        help="URL/path prefix used by the generated page to fetch mesh JSON files",
+    )
+    parser.add_argument(
+        "-mv",
+        "--mesh-asset-version",
+        default=DEFAULT_ASSET_VERSION,
+        help="Version appended to mesh URLs, defaulting to the current date and timestamp",
+    )
+    parser.add_argument(
+        "-s",
+        "--serve",
+        action="store_true",
+        help="Start a local HTTP server after writing the explorer HTML",
+    )
     parser.add_argument("-ho", "--host", default="127.0.0.1", help="Host for --serve")
-    parser.add_argument("-p", "--port", type=int, default=8000,
-                        help="Port for --serve; use 0 to choose an available port")
+    parser.add_argument(
+        "-p",
+        "--port",
+        type=int,
+        default=8000,
+        help="Port for --serve; use 0 to choose an available port",
+    )
     args = parser.parse_args()
 
     write_explorer(
